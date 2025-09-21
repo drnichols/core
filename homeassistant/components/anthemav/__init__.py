@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import logging
 
 import anthemav
@@ -17,7 +18,13 @@ from .const import ANTHEMAV_UPDATE_SIGNAL, DEVICE_TIMEOUT_SECONDS
 
 type AnthemavConfigEntry = ConfigEntry[anthemav.Connection]
 
-PLATFORMS = [Platform.MEDIA_PLAYER]
+PLATFORMS = [
+    Platform.BINARY_SENSOR,
+    Platform.MEDIA_PLAYER,
+    Platform.SELECT,
+    Platform.SENSOR,
+    Platform.SWITCH,
+]
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -29,6 +36,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: AnthemavConfigEntry) -> 
     def async_anthemav_update_callback(message: str) -> None:
         """Receive notification from transport that new data exists."""
         _LOGGER.debug("Received update callback from AVR: %s", message)
+
         async_dispatcher_send(hass, f"{ANTHEMAV_UPDATE_SIGNAL}_{entry.entry_id}")
 
     try:
@@ -42,6 +50,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: AnthemavConfigEntry) -> 
         await avr.protocol.wait_for_device_initialised(DEVICE_TIMEOUT_SECONDS)
     except (OSError, DeviceError) as err:
         raise ConfigEntryNotReady from err
+
+    protocol = avr.protocol
+
+    refresh_input = getattr(protocol, "refresh_input", None)
+
+    if refresh_input is not None:
+        coroutine = refresh_input()
+        if inspect.isawaitable(coroutine):
+            await coroutine
+
+    alm_map = getattr(protocol, "_alm_number", None)
+    _LOGGER.debug("Detected listening mode mapping from protocol: %s", alm_map)
 
     entry.runtime_data = avr
 

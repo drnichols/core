@@ -15,5 +15,30 @@
     "abort": {
       "already_configured": "[%key:common::config_flow::abort::already_configured_device%]"
     }
+  },
+  "entity": {
+    "sensor": {
+      "audio_mode": {
+        "name": "Audio Mode"
+      },
+      "zone_source": {
+        "name": "Source"
+      }
+    },
+    "select": {
+      "audio_mode": {
+        "name": "Audio Mode"
+      }
+    },
+    "switch": {
+      "arc_enabled": {
+        "name": "ARC Enabled"
+      }
+    },
+    "binary_sensor": {
+      "arc_enabled": {
+        "name": "ARC Enabled"
+      }
+    }
   }
 }
